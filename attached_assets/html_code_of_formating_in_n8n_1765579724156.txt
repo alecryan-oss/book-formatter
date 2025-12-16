@@ -1,0 +1,465 @@
+// ==== KDP E-Book / Print-Friendly HTML Builder (Final for PDFBolt + Dynamic Fonts + Prologue/Epilogue + Images) ====
+
+const book = $json.book;
+if (!book) return [{ json: { error: 'No book data found.' } }];
+
+const esc = (s) => String(s ?? '').replace(/[<>]/g, m => ({'<':'&lt;','>':'&gt;'}[m]));
+const inch = (n) => `${Number(n).toFixed(3)}in`;
+const slug = (t, ix) =>
+    ('ch-' + (ix+1) + '-' + String(t||'chapter').toLowerCase()
+        .replace(/&[a-z#0-9]+;/gi, '')
+        .replace(/[^a-z0-9]+/gi,'-')
+        .replace(/^-+|-+$/g,'')).slice(0, 80);
+
+const m  = book.meta || {};
+const tp = book.titlePage || {};
+
+// ---------- chapters + epilogue detection ----------
+const allChapters = Array.isArray(book.chapters) ? book.chapters : [];
+let chapters = allChapters;
+let epilogueChapter = null;
+
+if (chapters.length) {
+  const last = chapters[chapters.length - 1];
+  const lastTitle = String(last.title || '').trim();
+  // If last chapter title starts with "Epilogue", treat it as Epilogue (optional)
+  if (/^epilogue\b/i.test(lastTitle)) {
+    epilogueChapter = last;
+    chapters = chapters.slice(0, -1);
+  }
+}
+
+// ---------- images ----------
+const images   = Array.isArray(book.images) ? book.images : [];
+const imageMap = new Map(images.map(img => [img.id, img]));
+
+// parse headings like "Chapter 2 - Title" -> label "CHAPTER 2", heading "Title"
+// anything else (Prologue, About the Author, Epilogue, etc.) has NO chapter label
+const parseChapterTitle = (rawTitle, index) => {
+  const original = String(rawTitle || '').trim() || `Chapter ${index+1}`;
+  const re = /^\s*chapter\s+(\d+)\s*[-–—:]*\s*(.*)$/i;
+  const match = original.match(re);
+
+  if (match) {
+    const num = parseInt(match[1], 10);
+    const heading = (match[2] || '').trim() || `Chapter ${num}`;
+    return {
+      label: `CHAPTER ${num}`,
+      heading,
+      showChapterLabel: true,
+      chapterNumber: num,
+    };
+  }
+
+  // Prologue / Epilogue / anything else
+  return {
+    label: '',
+    heading: original,
+    showChapterLabel: false,
+    chapterNumber: null,
+  };
+};
+
+// ---------- page + margins ----------
+const pageW   = m.page?.w ?? 6;
+const pageH   = m.page?.h ?? 9;
+const topM    = m.margins?.top ?? 1.0;
+const botM    = m.margins?.bottom ?? 1.0;
+const inM     = m.margins?.inside ?? 0.75;
+const outM    = m.margins?.outside ?? 0.5;
+
+// ---------- fonts ----------
+const fontName = m.fontFamily || 'Times New Roman';
+// ADDED: FONT CONFIGURATION
+const fontImportCSS = fontName !== 'Times New Roman'
+    ? `@import url('https://fonts.googleapis.com/css2?family=${fontName.replace(/ /g, '+')}:ital,wght@0,400;0,700;1,400;1,700&display=swap');`
+    : '';
+
+const bodyPt  = Number(m.bodySize ?? 12);
+const h1Pt    = Math.max(Number(m.h1Size ?? 20), 20);
+const justify = !!m.justify;
+const firstIndent = Number(m.firstLineIndent ?? 0.25);
+const lineH   = Number(m.lineSpacing ?? 1.2);
+
+const includeTOC = ('includeTOC' in m) ? !!m.includeTOC : true;
+
+const copyrightYear   = String(m.year || new Date().getFullYear());
+const copyrightAuthor = m.author || tp.author || 'Unknown Author';
+const isbn            = m.isbn || '';
+const publisher       = m.publisher || '';
+const publisherCity   = m.publisherCity || '';
+const rights          = m.rights || 'All rights reserved. No part of this book may be reproduced in any form without written permission from the publisher.';
+const imprint         = tp.imprint || m.imprint || '';
+const dedicationText  = m.dedication || '';
+
+const css = `
+
+/* DYNAMIC FONT IMPORT */
+${fontImportCSS}
+
+@page {
+  size: ${inch(pageW)} ${inch(pageH)};
+  margin-top: ${inch(topM)};
+  margin-bottom: ${inch(botM)};
+  margin-left: ${inch(inM)};
+  margin-right: ${inch(outM)};
+
+  /* ADDED: Show page number at the bottom */
+  @bottom-center {
+    content: counter(page);
+    font-family: "${fontName}", serif;
+    font-size: 10pt;
+  }
+}
+
+@page:left {
+  @top-left {
+    content: "${esc(copyrightAuthor)}";
+    font-family: "${fontName}", serif;
+    font-size: 10pt;
+    color: #444;
+  }
+}
+@page:right {
+  @top-right {
+    content: "${esc(m.title || tp.title || 'Untitled')}";
+    font-family: "${fontName}", serif;
+    font-size: 10pt;
+    color: #444;
+  }
+}
+
+/* ADDED: Hides headers and footers on automatically generated blank pages */
+@page:blank {
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+/* ADDED: title page - completely empty (no number, no header) */
+@page title {
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+/* ADDED: plain page (Copyright, TOC, Dedication) - no headers, no numbers */
+@page plain {
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+/* ADDED: chapter page - standard layout */
+@page chapter { }
+
+/* ADDED: Specific rule for the FIRST page of a chapter - hides top header only */
+@page chapter:first {
+  @top-left { content: none; }
+  @top-right { content: none; }
+  /* Note: Bottom page number remains visible here by default */
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "${fontName}", serif;
+  font-size: ${bodyPt}pt;
+  line-height: ${lineH};
+  color: #000;
+}
+
+/* Title page */
+.title-page {
+  page: title;          /* Uses 'title' page settings */
+  break-after: page;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  min-height: calc(${inch(pageH)} - ${inch(topM + botM)});
+  text-align: center;
+}
+h1.book-title { font-size: 32pt; font-weight: 800; margin: 0 0 12pt 0; }
+h2.book-subtitle { font-size: 18pt; font-weight: 600; margin: 0 0 14pt 0; }
+h3.book-author { font-size: 16pt; font-weight: 600; margin: 6pt 0 0 0; }
+.title-imprint { margin-top: 18pt; font-size: 11pt; color: #444; }
+
+/* TOC */
+.toc {
+  page: plain;              /* Uses 'plain' settings (no number/header) */
+  break-before: right;      /* Starts on a right-hand page */
+}
+.toc h2 { text-align: center; font-size: 16pt; margin: 0 0 10pt 0; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 6pt 0; padding-bottom: 2pt; }
+.toc a { text-decoration: none; color: inherit; display: flex; }
+.toc a::after { content: target-counter(attr(href), page); order: 2; }
+.toc a::before { content: ""; border-bottom: 2px dotted #333; flex-grow: 1; order: 1; margin: 0 5px; position: relative; bottom: 5px; }
+.toc .t { order: 0; }
+
+/* Copyright */
+.copy {
+  page: plain;              /* Uses 'plain' settings (no number/header) */
+  break-before: page;
+}
+.copy h2 { text-align: center; font-size: 14pt; margin: 0 0 10pt 0; }
+.copy .block { max-width: 75%; margin: 0 auto; font-size: ${Math.max(bodyPt-1, 10)}pt; color: #222; }
+.copy .block div { margin: 4pt 0; }
+
+/* Dedication */
+.dedication {
+  page: plain;              /* Uses 'plain' settings (no number/header) */
+  break-before: right;      /* Starts on a right-hand page */
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: calc(${inch(pageH)} - ${inch(topM + botM)});
+}
+.dedication .text { font-style: italic; font-size: ${Math.max(bodyPt+1, 13)}pt; line-height: ${lineH}; }
+
+/* Chapters */
+section.chapter {
+  page: chapter;            /* Uses 'chapter' settings */
+  break-before: right;      /* Starts on a right-hand page */
+}
+
+/* Simple cosmetic header: optional CHAPTER N label + title + rule */
+.chapter-header {
+  text-align: center;
+  margin-top: 10%;
+  margin-bottom: 30pt;
+}
+.chapter-label {
+  font-size: 11pt;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 8pt;
+}
+h1.chapter-title {
+  text-align: center; 
+  font-weight: 800;
+  font-size: ${Math.max(h1Pt, 24)}pt;
+  margin: 0;
+}
+.chapter-rule {
+  width: 40%;
+  border: 0;
+  border-top: 1px solid #000;
+  margin: 10pt auto 0 auto;
+}
+
+.chapter-body p {
+  margin: 0 0 9pt 0;
+  ${justify ? 'text-align: justify;' : 'text-align: left;'}
+  text-indent: ${inch(firstIndent)};
+  orphans: 2;
+  widows: 2;
+}
+.chapter-body p:first-of-type { text-indent: 0; }
+
+/* Images inline with text */
+.chapter-body p.img-wrap {
+  text-indent: 0;
+  text-align: center;
+}
+img { 
+  max-width: 100%; 
+  height: auto; 
+  break-inside: avoid; 
+  display: inline-block;
+  float: none;
+}
+
+/* Back matter */
+.back {
+    page: chapter;
+    break-before: right;
+}
+.back h2 { text-align: center; font-size: 16pt; margin: 0 0 10pt 0; }
+.back .body p { margin: 0 0 9pt 0; }
+`;
+
+// ---------- builders ----------
+
+const buildTitlePage = () => `
+  <div class="title-page">
+    <h1 class="book-title">${esc(m.title || tp.title || 'Untitled')}</h1>
+    ${ (m.subtitle || tp.subtitle) ? `<h2 class="book-subtitle">${esc(m.subtitle || tp.subtitle)}</h2>` : '' }
+    ${ (m.author || tp.author) ? `<h3 class="book-author">${esc(m.author || tp.author)}</h3>` : '' }
+    ${ (tp.imprint || m.imprint) ? `<div class="title-imprint">${esc(tp.imprint || m.imprint)}</div>` : '' }
+  </div>
+`;
+
+// TOC now uses cleaned heading (no leading dash, no duplicated "Chapter 1")
+const buildTOC = () => {
+    if (!includeTOC || (!chapters.length && !epilogueChapter)) return '';
+    const items = [];
+
+    chapters.forEach((ch, i) => {
+        const rawTitle = ch.title || `Chapter ${i+1}`;
+        const info = parseChapterTitle(rawTitle, i);
+        const id   = slug(info.heading || rawTitle, i);
+        items.push(`<li><a href="#${id}"><span class="t">${esc(info.heading)}</span></a></li>`);
+    });
+
+    if (epilogueChapter) {
+        const rawTitleE = epilogueChapter.title || 'Epilogue';
+        const infoE = parseChapterTitle(rawTitleE, chapters.length);
+        const idE   = slug(infoE.heading || rawTitleE, chapters.length);
+        items.push(`<li><a href="#${idE}"><span class="t">${esc(infoE.heading)}</span></a></li>`);
+    }
+
+    return `
+  <div class="toc">
+    <h2>Table of Contents</h2>
+    <ol>${items.join('')}</ol>
+  </div>
+`;
+};
+
+const buildCopyright = () => {
+    const lines = [
+        `© ${esc(copyrightYear)} ${esc(copyrightAuthor)}`,
+        rights,
+        isbn ? `ISBN: ${esc(isbn)}` : '',
+        publisher ? `Published by ${esc(publisher)}${publisherCity ? ', ' + esc(publisherCity) : ''}` : '',
+        `All characters, events, and places are either products of the author’s imagination or used fictitiously.`,
+    ].filter(Boolean).map(l => `<div>${esc(l)}</div>`).join('');
+    return `
+  <div class="copy">
+    <h2>Copyright</h2>
+    <div class="block">${lines}</div>
+  </div>
+`;
+};
+
+const buildDedication = () => {
+    if (!dedicationText) return '';
+    return `
+  <div class="dedication">
+    <div class="text">${esc(dedicationText)}</div>
+  </div>
+`;
+};
+
+// Render either a text paragraph or an inline image
+const renderSection = (s) => {
+  if (!s) return '';
+  if (s.type === 'image' && s.id) {
+    const img = imageMap.get(s.id);
+    if (!img || !img.src) return '';
+    const src = esc(img.src);
+    const alt = esc(img.alt || '');
+    return `<p class="img-wrap"><img src="${src}" alt="${alt}"></p>`;
+  }
+  const text = s.text != null ? s.text : String(s);
+  return `<p>${esc(text)}</p>`;
+};
+
+const buildChapter = (ch, i) => {
+    const rawTitle = ch.title || `Chapter ${i+1}`;
+    const info     = parseChapterTitle(rawTitle, i);
+    const id       = slug(info.heading || rawTitle, i);
+
+    const sections = Array.isArray(ch.sections) ? ch.sections : [];
+    const bodyHtml = sections.length
+        ? sections.map(renderSection).join('')
+        : `<p>No content available.</p>`;
+
+    const labelHtml = info.showChapterLabel
+      ? `<div class="chapter-label">${esc(info.label)}</div>`
+      : '';
+
+    return `
+  <section class="chapter" id="${id}">
+    <div class="chapter-header">
+      ${labelHtml}
+      <h1 class="chapter-title">${esc(info.heading)}</h1>
+      <div class="chapter-rule"></div>
+    </div>
+    <div class="chapter-body">${bodyHtml}</div>
+  </section>
+`;
+};
+
+// Optional epilogue: same style as prologue, NO chapter label
+const buildEpilogue = () => {
+  if (!epilogueChapter) return '';
+  const ch       = epilogueChapter;
+  const rawTitle = ch.title || 'Epilogue';
+  const info     = parseChapterTitle(rawTitle, chapters.length);
+  const id       = slug(info.heading || rawTitle, chapters.length);
+
+  const sections = Array.isArray(ch.sections) ? ch.sections : [];
+  const bodyHtml = sections.length
+      ? sections.map(renderSection).join('')
+      : `<p>No content available.</p>`;
+
+  return `
+  <section class="chapter epilogue" id="${id}">
+    <div class="chapter-header">
+      <h1 class="chapter-title">${esc(info.heading)}</h1>
+      <div class="chapter-rule"></div>
+    </div>
+    <div class="chapter-body">${bodyHtml}</div>
+  </section>
+`;
+};
+
+const buildBackMatter = () => {
+    const b = book.backMatter?.sections || [];
+    if (!b.length) return '';
+    const body = b.map(s => `<p>${esc(s.text)}</p>`).join('');
+    return `
+  <div class="back">
+    <h2>About the Author & Other Works</h2>
+    <div class="body">${body}</div>
+  </div>
+`;
+};
+
+let html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${esc(m.title || tp.title || 'Untitled')}</title>
+  <script src="https://unpkg.com/pagedjs/dist/paged.polyfill.js"></script>
+  
+  <!-- Handler to signal when Paged.js finishes rendering -->
+  <script>
+   class MyHandler extends Paged.Handler {
+     constructor(chunker, poller, caller) {
+      super(chunker, poller, caller);
+     }
+     afterPreview(pages) {
+      window.pagedRendered = true;
+     }
+   }
+   window.pagedRendered = false;
+   Paged.registerHandlers(MyHandler);
+  </script>
+  <style>${css}</style>
+</head>
+<body>
+
+  ${buildTitlePage()}
+  ${buildTOC()}
+  ${buildCopyright()}
+  ${buildDedication()}
+  ${chapters.map((ch, i) => buildChapter(ch, i)).join('\n')}
+  ${buildEpilogue()}
+  ${buildBackMatter()}
+
+</body>
+</html>
+`;
+
+// Encode HTML to Base64 (required by PDFBolt)
+const base64Html = Buffer.from(html).toString('base64');
+
+return [{
+    json: {
+        html: base64Html,
+        width: inch(pageW),
+        height: inch(pageH),
+        waitUntil: "networkidle",
+        waitForFunction: "() => window.pagedRendered === true"
+    }
+}];

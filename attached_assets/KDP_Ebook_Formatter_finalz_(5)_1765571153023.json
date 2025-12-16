@@ -1,0 +1,842 @@
+{
+  "name": "KDP Ebook Formatter finalz",
+  "nodes": [
+    {
+      "parameters": {
+        "inputDataFieldName": "=Book_File__File_upload____accept__docx_or__pdf",
+        "name": "={{ $('On form submission').item.json['Book File (File upload) – accept .docx or .pdf'][0].filename }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list",
+          "cachedResultName": "/ (Root folder)",
+          "cachedResultUrl": "https://drive.google.com/drive"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        144
+      ],
+      "id": "92e9bc20-d941-4472-aa82-9f839f1b9b23",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V8VpeupoJJbfb3qr",
+          "name": "BB | Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        384,
+        528
+      ],
+      "id": "96c19985-8bf9-4994-a8cd-8e439c7426ee",
+      "name": "Extract from File3"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        528
+      ],
+      "id": "47b79b95-48b8-4c66-8ee7-bba200132ce5",
+      "name": "Get TXT",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V8VpeupoJJbfb3qr",
+          "name": "BB | Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        368
+      ],
+      "id": "dfbececb-b336-47a3-b1b2-439c1f078044",
+      "name": "Get PDF",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V8VpeupoJJbfb3qr",
+          "name": "BB | Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        384,
+        368
+      ],
+      "id": "6cfe8355-a897-422c-8509-efc9e83a3cc9",
+      "name": "Extract from File2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v2/files/{{ $json.id }}/copy?convert=true&supportsAllDrives=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a909ac01-e2a7-4cb3-b6e7-e1e53afa0e25",
+      "name": "Convert Word to Docs",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V8VpeupoJJbfb3qr",
+          "name": "BB | Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimeType }}",
+                    "rightValue": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "169a0bf3-73b7-4e07-9080-92fd7fc4e1e0"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Word Doc"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dbb700a9-4c6a-4e60-8615-0a48d0556eba",
+                    "leftValue": "={{ $json.mimeType }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d0f51929-55da-414e-8b00-fa40da22d86e",
+                    "leftValue": "={{ $json.mimeType }}",
+                    "rightValue": "text/plain",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -240,
+        128
+      ],
+      "id": "c98fdee6-864a-4787-953a-ebef7eca2e72",
+      "name": "File Type"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * Preflight & Meta (final version + title font)\n * Reads form fields + carries uploaded binary forward\n */\n\nconst inputs = $input.all();\n\n// find the form row among incoming items\nlet formItem = inputs.find(it =>\n  it.json &&\n  (it.json.Title || it.json.Author || it.json['Trim Size'])\n);\nconst form = formItem ? formItem.json : $json || {};\n\n// ---------- helpers ----------\nconst numOrDefault = (v, d) => {\n  const n = Number(v);\n  return (Number.isFinite(n) && n > 0) ? n : d;\n};\nconst boolFromYes = (v, d = true) => {\n  if (typeof v === 'boolean') return v;\n  if (v == null || v === '') return d;\n  return /^(yes|true|1|on|checked)$/i.test(String(v).trim());\n};\nconst get = (keys, def='') => {\n  for (const k of keys) {\n    if (form[k] != null && form[k] !== '') return form[k];\n  }\n  return def;\n};\n\n// ---------- trim size ----------\nconst trimMap = {\n  '6x9':     { w: 6.0,  h: 9.0 },\n  '5.5x8.5': { w: 5.5,  h: 8.5 },\n  '5x8':     { w: 5.0,  h: 8.0 },\n  '8.5x11':  { w: 8.5,  h: 11.0 },\n};\nconst tRaw = String(get(['Trim Size'], '6x9')).toLowerCase();\nlet trimKey = '6x9';\nif (tRaw.includes('8.5') && tRaw.includes('11'))        trimKey = '8.5x11';\nelse if (tRaw.includes('5.5') && tRaw.includes('8.5'))  trimKey = '5.5x8.5';\nelse if (tRaw.includes('5') && tRaw.includes('8'))      trimKey = '5x8';\n\n// ---------- margins ----------\n// \"Margins (inches)\" can be:\n//  - a preset string like \"Top 1.0, Bottom 1.0, Inside 0.875, Outside 0.5\"\n//  - a single number meaning same margin on all sides\n//  - or empty (use defaults).\nconst marginRaw = String(get(['Margins (inches)'], '') || '').trim();\n\n// Defaults if nothing valid is provided\nlet top     = 1.0;\nlet bottom  = 1.0;\nlet inside  = 0.75;\nlet outside = 0.5;\n\nif (marginRaw) {\n  // Try to extract 4 numeric values from the preset label/value\n  const matches = marginRaw.match(/[\\d.]+/g);\n  if (matches && matches.length >= 4) {\n    const [t, b, i, o] = matches.slice(0, 4).map(v => Number(v));\n    if (Number.isFinite(t)) top = t;\n    if (Number.isFinite(b)) bottom = b;\n    if (Number.isFinite(i)) inside = i;\n    if (Number.isFinite(o)) outside = o;\n  } else {\n    // Fallback: treat as a single uniform numeric margin\n    const uniform = Number(marginRaw);\n    if (Number.isFinite(uniform) && uniform > 0) {\n      top = bottom = inside = outside = uniform;\n    }\n  }\n}\n\n// ---------- typography ----------\nconst includeTOC = boolFromYes(get(['TOC included?'], true), true);\nconst justify    = boolFromYes(get(['Justify Body?'], true), true);\nconst bodySize   = numOrDefault(get(['Body Size'], 12), 12);\nconst h1Size     = numOrDefault(get(['Chapter Title Size'], 20), 20);\nconst firstIndent= numOrDefault(\n  get(['Paragraph First Line Indent (inches) ','Paragraph First Line Indent (inches)'], 0.25),\n  0.25,\n);\nconst lineSpacing= numOrDefault(get(['Line Spacing'], 1.15), 1.15);\n\n// Body font (for normal text)\nconst fontFamily = String(get(['Font Family'], 'Times New Roman')).trim() || 'Times New Roman';\n\n// Title font (headings); falls back to body font if not provided\nconst titleFontFamily = String(get(['Title Font'], fontFamily)).trim() || fontFamily;\n\n// ---------- front matter ----------\nconst meta = {\n  title:   String(get(['Title'], 'Untitled')).trim(),\n  subtitle:String(get(['Subtitle'], '')).trim(),\n  author:  String(get(['Author'], 'Unknown Author')).trim(),\n  imprint: String(get(['Imprint/Publisher'], '')).trim(),\n  year:    String(get(['Copyright Year'], new Date().getFullYear())),\n  dedication:      String(get(['Dedication'], '')).trim(),\n  acknowledgments: String(get(['Acknowledgments'], '')).trim(),\n  includeTOC,\n  email:   String(get(['Provide you email address?'], '')).trim(),\n\n  // page + margins\n  page: trimMap[trimKey],\n  top, bottom, inside, outside,\n\n  // typography\n  fontFamily,\n  titleFontFamily,\n  bodySize,\n  h1Size,\n  firstLineIndent: firstIndent,\n  lineSpacing,\n  justify,\n};\n\n// ---------- attach original binary ----------\nlet binaryOut;\nconst itemWithBinary =\n  formItem && formItem.binary && Object.keys(formItem.binary).length\n    ? formItem\n    : inputs.find(it => it.binary && Object.keys(it.binary).length);\nif (itemWithBinary) binaryOut = itemWithBinary.binary;\n\n// ---------- return ----------\nreturn binaryOut\n  ? [{ json: meta, binary: binaryOut }]\n  : [{ json: meta }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        144
+      ],
+      "id": "4576e791-41d2-4443-bdc6-78ad3d256e82",
+      "name": "Preflight & Meta"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{$json.id}}/export?mimeType=text/html&supportsAllDrives=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "e4331770-e4a0-4574-9074-504e07ab0e67",
+      "name": "Get Doc as HTML",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "KPQO4oqlkb01G2wG",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let html = $json.data || $json.body || $json;\nif (typeof html !== 'string') html = JSON.stringify(html);\n\n// remove style/script early\nhtml = html.replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n           .replace(/<script[\\s\\S]*?<\\/script>/gi, '');\n\n// normalize common entities\nhtml = html.replace(/&nbsp;|&#160;/gi, ' ')\n           .replace(/&shy;/gi, ''); // soft hyphen\n\n// --- NEW: extract images and replace with placeholders ---\nlet imgIndex = 0;\nconst images = [];\n\nhtml = html.replace(/<img\\b[^>]*>/gi, tag => {\n  const srcMatch = tag.match(/\\ssrc\\s*=\\s*\"([^\"]+)\"/i);\n  const altMatch = tag.match(/\\salt\\s*=\\s*\"([^\"]*)\"/i);\n  const src = srcMatch ? srcMatch[1] : '';\n  const alt = altMatch ? altMatch[1] : '';\n  const id  = `IMG${++imgIndex}`;\n  images.push({ id, src, alt });\n  // put each image on its own paragraph position\n  return `\\n\\n[[IMAGE:${id}]]\\n\\n`;\n});\n\n// block-level → line breaks, inline → nothing\nhtml = html\n  // explicit line breaks\n  .replace(/<\\s*br\\s*\\/?>/gi, '\\n')\n  // close block → double newline (paragraph break)\n  .replace(/<\\/(p|div|section|article|header|footer|h[1-6]|li|blockquote|pre|table|thead|tbody|tr|ul|ol)>/gi, '\\n\\n')\n  // remove opening block tags\n  .replace(/<\\s*(p|div|section|article|header|footer|h[1-6]|li|blockquote|pre|table|thead|tbody|tr|ul|ol)[^>]*>/gi, '')\n  // strip any remaining (inline) tags without adding breaks\n  .replace(/<[^>]+>/g, '');\n\n// collapse whitespace\nconst text = html\n  .replace(/[ \\t]+\\n/g, '\\n')\n  .replace(/\\n[ \\t]+/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\nreturn [{ json: { text, images } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "26860a69-66d9-4593-9254-369472d26dfc",
+      "name": "HTML → Text"
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $json;\nlet t = $json.text || '';\n\n// Remove page numbers / running headers (common patterns)\nt = t.replace(/^\\s*page\\s+\\d+\\s*$/gim, '')\n     .replace(/^\\s*[\\w\\s]{1,40}\\s+[•\\-–—]\\s+\\d+\\s*$/gim, '')\n     .replace(/\\r/g, '');\n\n// Collapse triple blanks → double\nt = t.replace(/\\n{3,}/g, '\\n\\n');\n\n// Normalize punctuation\nt = t.replace(/[\\u201c\\u201d]/g, '\"')\n     .replace(/[\\u2018\\u2019]/g, \"'\")\n     .replace(/[\\u2013\\u2014]/g, '—');\n\nreturn [{ json: { ...meta, text: t } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        144
+      ],
+      "id": "f664f2b6-2825-4087-b9c3-17332a9cae81",
+      "name": "Normalize Text"
+    },
+    {
+      "parameters": {
+        "jsCode": "// DETECT CHAPTERS — robust heading finder\n\n// 1) Normalize line endings and a few common entities seen in your sample.\nconst raw = String($json.text ?? '').replace(/\\r\\n/g, '\\n');\n\nconst src = raw\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/\\u00A0/g, ' ')\n  .replace(/&ndash;|&#8211;/gi, '–')\n  .replace(/&mdash;|&#8212;/gi, '—');\n\n// 2) Headings we accept at start-of-line (case-insensitive):\n//    - \"Prologue\", \"Epilogue\"\n//    - \"Chapter\" + (roman|digit) + anything\n//    - \"Part\"    + (roman|digit) + anything\n//    Trailing ** / spaces are tolerated.\nconst headingRe = /^[ \\t]*((?:prologue|epilogue|About the Author)\\b.*|chapter[ \\t]+(?:[ivxlcdm\\d]+)?\\b.*|part[ \\t]+(?:[ivxlcdm\\d]+)?\\b.*?)[ \\t]*\\*{0,3}[ \\t]*$/gim;\n\n// 3) Collect all heading hits with their string index.\nlet m, hits = [];\nwhile ((m = headingRe.exec(src)) !== null) {\n  hits.push({ index: m.index, heading: m[1] });\n}\n\n// 4) If nothing matched, return the whole thing as one chapter.\nif (!hits.length) {\n  const fallbackTitle = $json.Title || $json.title || 'Untitled';\n  return [{ json: { chapters: [{ title: fallbackTitle, body: src.trim() }] } }];\n}\n\n// 5) Slice blocks between consecutive headings, clean title line, keep full body.\nconst chapters = [];\nfor (let i = 0; i < hits.length; i++) {\n  const start = hits[i].index;\n  const end   = (i + 1 < hits.length) ? hits[i + 1].index : src.length;\n  const block = src.slice(start, end).trim();\n\n  const nl = block.indexOf('\\n');\n  let titleLine = (nl === -1 ? block : block.slice(0, nl)).trim();\n\n  // strip leading/trailing decoration, collapse spaces\n  titleLine = titleLine\n    .replace(/^[#*\\s]+/, '')\n    .replace(/[*\\s]+$/, '')\n    .replace(/\\s+/g, ' ');\n\n  const body = (nl === -1 ? '' : block.slice(nl + 1)).trim();\n\n  chapters.push({ title: titleLine, body });\n}\n\nreturn [{ json: { chapters } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        144
+      ],
+      "id": "badca25f-7b1d-4740-82bf-4353212b58e2",
+      "name": "Detect Chapters"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "chapters",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        144
+      ],
+      "id": "b2eda259-0694-4a5c-a965-7cc837be0c25",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// meta from Preflight & Meta\nconst metaSrc = $('Preflight & Meta').first()?.json ?? {};\n\n// try to pull images from HTML → Text (Word → Docs path)\nlet images = [];\ntry {\n  const imgNode = $('HTML → Text').first();\n  if (imgNode && Array.isArray(imgNode.json.images)) {\n    images = imgNode.json.images;\n  }\n} catch (e) {\n  // non-docx runs (PDF/TXT) simply won't have this node\n  images = [];\n}\n\nconst meta = {\n  title: metaSrc.title || metaSrc.Title || 'Untitled',\n  subtitle: metaSrc.subtitle || '',\n  author: metaSrc.author || 'Unknown Author',\n  year: String(metaSrc.year || new Date().getFullYear()),\n  imprint: metaSrc.imprint || '',\n  includeTOC: !!metaSrc.includeTOC,\n\n  // NEW front matter\n  dedication: metaSrc.dedication || '',\n  acknowledgments: metaSrc.acknowledgments || '',\n\n  // page size + margins\n  page: metaSrc.page || { w: 6, h: 9 },\n  margins: {\n    top:     Number(metaSrc.top ?? 1.0),\n    bottom:  Number(metaSrc.bottom ?? 1.0),\n    inside:  Number(metaSrc.inside ?? 0.75),\n    outside: Number(metaSrc.outside ?? 0.5),\n  },\n\n  // typography\n  fontFamily: metaSrc.fontFamily || 'Times New Roman',\n  titleFontFamily: metaSrc.titleFontFamily || metaSrc.fontFamily || 'Times New Roman',\n  bodySize: Number(metaSrc.bodySize ?? 12),\n  h1Size: Number(metaSrc.h1Size ?? 20),\n  firstLineIndent: Number(metaSrc.firstLineIndent ?? 0.25),\n  lineSpacing: Number(metaSrc.lineSpacing ?? 1.15),\n  justify: !!metaSrc.justify,\n};\n\nconst chapters = items.map(it => {\n  const c = it.json.cleaned || {};\n  return {\n    title: c.title || 'Untitled',\n    // keep para/image objects intact\n    sections: Array.isArray(c.sections) ? c.sections : []\n  };\n});\n\nreturn [{\n  json: {\n    book: {\n      meta,\n      titlePage: {\n        title: meta.title,\n        subtitle: meta.subtitle,\n        author: meta.author,\n        imprint: meta.imprint,\n      },\n      frontMatter: [],\n      chapters,\n      backMatter: { sections: [] },\n      images,\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        144
+      ],
+      "id": "ff140729-2c3d-4eca-8596-d79d488f6546",
+      "name": "Assemble Book AST"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==== KDP E-Book / Print-Friendly HTML Builder (Final for PDFBolt + Dynamic Fonts + Prologue/Epilogue + Images) ====\n\nconst book = $json.book;\nif (!book) return [{ json: { error: 'No book data found.' } }];\n\nconst esc = (s) => String(s ?? '').replace(/[<>]/g, m => ({'<':'&lt;','>':'&gt;'}[m]));\nconst inch = (n) => `${Number(n).toFixed(3)}in`;\nconst slug = (t, ix) =>\n    ('ch-' + (ix+1) + '-' + String(t||'chapter').toLowerCase()\n        .replace(/&[a-z#0-9]+;/gi, '')\n        .replace(/[^a-z0-9]+/gi,'-')\n        .replace(/^-+|-+$/g,'')).slice(0, 80);\n\nconst m  = book.meta || {};\nconst tp = book.titlePage || {};\n\n// ---------- chapters + epilogue detection ----------\nconst allChapters = Array.isArray(book.chapters) ? book.chapters : [];\nlet chapters = allChapters;\nlet epilogueChapter = null;\n\nif (chapters.length) {\n  const last = chapters[chapters.length - 1];\n  const lastTitle = String(last.title || '').trim();\n  // If last chapter title starts with \"Epilogue\", treat it as Epilogue (optional)\n  if (/^epilogue\\b/i.test(lastTitle)) {\n    epilogueChapter = last;\n    chapters = chapters.slice(0, -1);\n  }\n}\n\n// ---------- images ----------\nconst images   = Array.isArray(book.images) ? book.images : [];\nconst imageMap = new Map(images.map(img => [img.id, img]));\n\n// parse headings like \"Chapter 2 - Title\" -> label \"CHAPTER 2\", heading \"Title\"\n// anything else (Prologue, About the Author, Epilogue, etc.) has NO chapter label\nconst parseChapterTitle = (rawTitle, index) => {\n  const original = String(rawTitle || '').trim() || `Chapter ${index+1}`;\n  const re = /^\\s*chapter\\s+(\\d+)\\s*[-–—:]*\\s*(.*)$/i;\n  const match = original.match(re);\n\n  if (match) {\n    const num = parseInt(match[1], 10);\n    const heading = (match[2] || '').trim() || `Chapter ${num}`;\n    return {\n      label: `CHAPTER ${num}`,\n      heading,\n      showChapterLabel: true,\n      chapterNumber: num,\n    };\n  }\n\n  // Prologue / Epilogue / anything else\n  return {\n    label: '',\n    heading: original,\n    showChapterLabel: false,\n    chapterNumber: null,\n  };\n};\n\n// ---------- page + margins ----------\nconst pageW   = m.page?.w ?? 6;\nconst pageH   = m.page?.h ?? 9;\nconst topM    = m.margins?.top ?? 1.0;\nconst botM    = m.margins?.bottom ?? 1.0;\nconst inM     = m.margins?.inside ?? 0.75;\nconst outM    = m.margins?.outside ?? 0.5;\n\n// ---------- fonts ----------\nconst fontName = m.fontFamily || 'Times New Roman';\n// ADDED: FONT CONFIGURATION\nconst fontImportCSS = fontName !== 'Times New Roman'\n    ? `@import url('https://fonts.googleapis.com/css2?family=${fontName.replace(/ /g, '+')}:ital,wght@0,400;0,700;1,400;1,700&display=swap');`\n    : '';\n\nconst bodyPt  = Number(m.bodySize ?? 12);\nconst h1Pt    = Math.max(Number(m.h1Size ?? 20), 20);\nconst justify = !!m.justify;\nconst firstIndent = Number(m.firstLineIndent ?? 0.25);\nconst lineH   = Number(m.lineSpacing ?? 1.2);\n\nconst includeTOC = ('includeTOC' in m) ? !!m.includeTOC : true;\n\nconst copyrightYear   = String(m.year || new Date().getFullYear());\nconst copyrightAuthor = m.author || tp.author || 'Unknown Author';\nconst isbn            = m.isbn || '';\nconst publisher       = m.publisher || '';\nconst publisherCity   = m.publisherCity || '';\nconst rights          = m.rights || 'All rights reserved. No part of this book may be reproduced in any form without written permission from the publisher.';\nconst imprint         = tp.imprint || m.imprint || '';\nconst dedicationText  = m.dedication || '';\n\nconst css = `\n\n/* DYNAMIC FONT IMPORT */\n${fontImportCSS}\n\n@page {\n  size: ${inch(pageW)} ${inch(pageH)};\n  margin-top: ${inch(topM)};\n  margin-bottom: ${inch(botM)};\n  margin-left: ${inch(inM)};\n  margin-right: ${inch(outM)};\n\n  /* ADDED: Show page number at the bottom */\n  @bottom-center {\n    content: counter(page);\n    font-family: \"${fontName}\", serif;\n    font-size: 10pt;\n  }\n}\n\n@page:left {\n  @top-left {\n    content: \"${esc(copyrightAuthor)}\";\n    font-family: \"${fontName}\", serif;\n    font-size: 10pt;\n    color: #444;\n  }\n}\n@page:right {\n  @top-right {\n    content: \"${esc(m.title || tp.title || 'Untitled')}\";\n    font-family: \"${fontName}\", serif;\n    font-size: 10pt;\n    color: #444;\n  }\n}\n\n/* ADDED: Hides headers and footers on automatically generated blank pages */\n@page:blank {\n  @top-left { content: none; }\n  @top-right { content: none; }\n  @bottom-center { content: none; }\n}\n\n/* ADDED: title page - completely empty (no number, no header) */\n@page title {\n  @top-left { content: none; }\n  @top-right { content: none; }\n  @bottom-center { content: none; }\n}\n\n/* ADDED: plain page (Copyright, TOC, Dedication) - no headers, no numbers */\n@page plain {\n  @top-left { content: none; }\n  @top-right { content: none; }\n  @bottom-center { content: none; }\n}\n\n/* ADDED: chapter page - standard layout */\n@page chapter { }\n\n/* ADDED: Specific rule for the FIRST page of a chapter - hides top header only */\n@page chapter:first {\n  @top-left { content: none; }\n  @top-right { content: none; }\n  /* Note: Bottom page number remains visible here by default */\n}\n\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; }\nbody {\n  font-family: \"${fontName}\", serif;\n  font-size: ${bodyPt}pt;\n  line-height: ${lineH};\n  color: #000;\n}\n\n/* Title page */\n.title-page {\n  page: title;          /* Uses 'title' page settings */\n  break-after: page;\n  display: flex; align-items: center; justify-content: center; flex-direction: column;\n  min-height: calc(${inch(pageH)} - ${inch(topM + botM)});\n  text-align: center;\n}\nh1.book-title { font-size: 32pt; font-weight: 800; margin: 0 0 12pt 0; }\nh2.book-subtitle { font-size: 18pt; font-weight: 600; margin: 0 0 14pt 0; }\nh3.book-author { font-size: 16pt; font-weight: 600; margin: 6pt 0 0 0; }\n.title-imprint { margin-top: 18pt; font-size: 11pt; color: #444; }\n\n/* TOC */\n.toc {\n  page: plain;              /* Uses 'plain' settings (no number/header) */\n  break-before: right;      /* Starts on a right-hand page */\n}\n.toc h2 { text-align: center; font-size: 16pt; margin: 0 0 10pt 0; }\n.toc ol { list-style: none; padding: 0; margin: 0; }\n.toc li { margin: 6pt 0; padding-bottom: 2pt; }\n.toc a { text-decoration: none; color: inherit; display: flex; }\n.toc a::after { content: target-counter(attr(href), page); order: 2; }\n.toc a::before { content: \"\"; border-bottom: 2px dotted #333; flex-grow: 1; order: 1; margin: 0 5px; position: relative; bottom: 5px; }\n.toc .t { order: 0; }\n\n/* Copyright */\n.copy {\n  page: plain;              /* Uses 'plain' settings (no number/header) */\n  break-before: page;\n}\n.copy h2 { text-align: center; font-size: 14pt; margin: 0 0 10pt 0; }\n.copy .block { max-width: 75%; margin: 0 auto; font-size: ${Math.max(bodyPt-1, 10)}pt; color: #222; }\n.copy .block div { margin: 4pt 0; }\n\n/* Dedication */\n.dedication {\n  page: plain;              /* Uses 'plain' settings (no number/header) */\n  break-before: right;      /* Starts on a right-hand page */\n  display: flex; align-items: center; justify-content: center; text-align: center;\n  min-height: calc(${inch(pageH)} - ${inch(topM + botM)});\n}\n.dedication .text { font-style: italic; font-size: ${Math.max(bodyPt+1, 13)}pt; line-height: ${lineH}; }\n\n/* Chapters */\nsection.chapter {\n  page: chapter;            /* Uses 'chapter' settings */\n  break-before: right;      /* Starts on a right-hand page */\n}\n\n/* Simple cosmetic header: optional CHAPTER N label + title + rule */\n.chapter-header {\n  text-align: center;\n  margin-top: 10%;\n  margin-bottom: 30pt;\n}\n.chapter-label {\n  font-size: 11pt;\n  letter-spacing: 0.15em;\n  text-transform: uppercase;\n  margin-bottom: 8pt;\n}\nh1.chapter-title {\n  text-align: center; \n  font-weight: 800;\n  font-size: ${Math.max(h1Pt, 24)}pt;\n  margin: 0;\n}\n.chapter-rule {\n  width: 40%;\n  border: 0;\n  border-top: 1px solid #000;\n  margin: 10pt auto 0 auto;\n}\n\n.chapter-body p {\n  margin: 0 0 9pt 0;\n  ${justify ? 'text-align: justify;' : 'text-align: left;'}\n  text-indent: ${inch(firstIndent)};\n  orphans: 2;\n  widows: 2;\n}\n.chapter-body p:first-of-type { text-indent: 0; }\n\n/* Images inline with text */\n.chapter-body p.img-wrap {\n  text-indent: 0;\n  text-align: center;\n}\nimg { \n  max-width: 100%; \n  height: auto; \n  break-inside: avoid; \n  display: inline-block;\n  float: none;\n}\n\n/* Back matter */\n.back {\n    page: chapter;\n    break-before: right;\n}\n.back h2 { text-align: center; font-size: 16pt; margin: 0 0 10pt 0; }\n.back .body p { margin: 0 0 9pt 0; }\n`;\n\n// ---------- builders ----------\n\nconst buildTitlePage = () => `\n  <div class=\"title-page\">\n    <h1 class=\"book-title\">${esc(m.title || tp.title || 'Untitled')}</h1>\n    ${ (m.subtitle || tp.subtitle) ? `<h2 class=\"book-subtitle\">${esc(m.subtitle || tp.subtitle)}</h2>` : '' }\n    ${ (m.author || tp.author) ? `<h3 class=\"book-author\">${esc(m.author || tp.author)}</h3>` : '' }\n    ${ (tp.imprint || m.imprint) ? `<div class=\"title-imprint\">${esc(tp.imprint || m.imprint)}</div>` : '' }\n  </div>\n`;\n\n// TOC now uses cleaned heading (no leading dash, no duplicated \"Chapter 1\")\nconst buildTOC = () => {\n    if (!includeTOC || (!chapters.length && !epilogueChapter)) return '';\n    const items = [];\n\n    chapters.forEach((ch, i) => {\n        const rawTitle = ch.title || `Chapter ${i+1}`;\n        const info = parseChapterTitle(rawTitle, i);\n        const id   = slug(info.heading || rawTitle, i);\n        items.push(`<li><a href=\"#${id}\"><span class=\"t\">${esc(info.heading)}</span></a></li>`);\n    });\n\n    if (epilogueChapter) {\n        const rawTitleE = epilogueChapter.title || 'Epilogue';\n        const infoE = parseChapterTitle(rawTitleE, chapters.length);\n        const idE   = slug(infoE.heading || rawTitleE, chapters.length);\n        items.push(`<li><a href=\"#${idE}\"><span class=\"t\">${esc(infoE.heading)}</span></a></li>`);\n    }\n\n    return `\n  <div class=\"toc\">\n    <h2>Table of Contents</h2>\n    <ol>${items.join('')}</ol>\n  </div>\n`;\n};\n\nconst buildCopyright = () => {\n    const lines = [\n        `© ${esc(copyrightYear)} ${esc(copyrightAuthor)}`,\n        rights,\n        isbn ? `ISBN: ${esc(isbn)}` : '',\n        publisher ? `Published by ${esc(publisher)}${publisherCity ? ', ' + esc(publisherCity) : ''}` : '',\n        `All characters, events, and places are either products of the author’s imagination or used fictitiously.`,\n    ].filter(Boolean).map(l => `<div>${esc(l)}</div>`).join('');\n    return `\n  <div class=\"copy\">\n    <h2>Copyright</h2>\n    <div class=\"block\">${lines}</div>\n  </div>\n`;\n};\n\nconst buildDedication = () => {\n    if (!dedicationText) return '';\n    return `\n  <div class=\"dedication\">\n    <div class=\"text\">${esc(dedicationText)}</div>\n  </div>\n`;\n};\n\n// Render either a text paragraph or an inline image\nconst renderSection = (s) => {\n  if (!s) return '';\n  if (s.type === 'image' && s.id) {\n    const img = imageMap.get(s.id);\n    if (!img || !img.src) return '';\n    const src = esc(img.src);\n    const alt = esc(img.alt || '');\n    return `<p class=\"img-wrap\"><img src=\"${src}\" alt=\"${alt}\"></p>`;\n  }\n  const text = s.text != null ? s.text : String(s);\n  return `<p>${esc(text)}</p>`;\n};\n\nconst buildChapter = (ch, i) => {\n    const rawTitle = ch.title || `Chapter ${i+1}`;\n    const info     = parseChapterTitle(rawTitle, i);\n    const id       = slug(info.heading || rawTitle, i);\n\n    const sections = Array.isArray(ch.sections) ? ch.sections : [];\n    const bodyHtml = sections.length\n        ? sections.map(renderSection).join('')\n        : `<p>No content available.</p>`;\n\n    const labelHtml = info.showChapterLabel\n      ? `<div class=\"chapter-label\">${esc(info.label)}</div>`\n      : '';\n\n    return `\n  <section class=\"chapter\" id=\"${id}\">\n    <div class=\"chapter-header\">\n      ${labelHtml}\n      <h1 class=\"chapter-title\">${esc(info.heading)}</h1>\n      <div class=\"chapter-rule\"></div>\n    </div>\n    <div class=\"chapter-body\">${bodyHtml}</div>\n  </section>\n`;\n};\n\n// Optional epilogue: same style as prologue, NO chapter label\nconst buildEpilogue = () => {\n  if (!epilogueChapter) return '';\n  const ch       = epilogueChapter;\n  const rawTitle = ch.title || 'Epilogue';\n  const info     = parseChapterTitle(rawTitle, chapters.length);\n  const id       = slug(info.heading || rawTitle, chapters.length);\n\n  const sections = Array.isArray(ch.sections) ? ch.sections : [];\n  const bodyHtml = sections.length\n      ? sections.map(renderSection).join('')\n      : `<p>No content available.</p>`;\n\n  return `\n  <section class=\"chapter epilogue\" id=\"${id}\">\n    <div class=\"chapter-header\">\n      <h1 class=\"chapter-title\">${esc(info.heading)}</h1>\n      <div class=\"chapter-rule\"></div>\n    </div>\n    <div class=\"chapter-body\">${bodyHtml}</div>\n  </section>\n`;\n};\n\nconst buildBackMatter = () => {\n    const b = book.backMatter?.sections || [];\n    if (!b.length) return '';\n    const body = b.map(s => `<p>${esc(s.text)}</p>`).join('');\n    return `\n  <div class=\"back\">\n    <h2>About the Author & Other Works</h2>\n    <div class=\"body\">${body}</div>\n  </div>\n`;\n};\n\nlet html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>${esc(m.title || tp.title || 'Untitled')}</title>\n  <script src=\"https://unpkg.com/pagedjs/dist/paged.polyfill.js\"></script>\n  \n  <!-- Handler to signal when Paged.js finishes rendering -->\n  <script>\n   class MyHandler extends Paged.Handler {\n     constructor(chunker, poller, caller) {\n      super(chunker, poller, caller);\n     }\n     afterPreview(pages) {\n      window.pagedRendered = true;\n     }\n   }\n   window.pagedRendered = false;\n   Paged.registerHandlers(MyHandler);\n  </script>\n  <style>${css}</style>\n</head>\n<body>\n\n  ${buildTitlePage()}\n  ${buildTOC()}\n  ${buildCopyright()}\n  ${buildDedication()}\n  ${chapters.map((ch, i) => buildChapter(ch, i)).join('\\n')}\n  ${buildEpilogue()}\n  ${buildBackMatter()}\n\n</body>\n</html>\n`;\n\n// Encode HTML to Base64 (required by PDFBolt)\nconst base64Html = Buffer.from(html).toString('base64');\n\nreturn [{\n    json: {\n        html: base64Html,\n        width: inch(pageW),\n        height: inch(pageH),\n        waitUntil: \"networkidle\",\n        waitForFunction: \"() => window.pagedRendered === true\"\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        144
+      ],
+      "id": "fbf4109d-7cf1-465e-9f34-4b5c930882f3",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Input item: { title, body }\n// Return ONE object (not an array!)\nconst title = $json.title ?? 'Untitled';\n\nlet txt = String($json.body ?? '')\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\u00A0|&nbsp;/g, ' ');\n\n// Join soft line wraps but keep blank-line paragraph breaks\ntxt = txt.replace(/([^\\n])\\n(?!\\s*\\n)/g, '$1 ');\n\nconst sections = txt\n  .split(/\\n\\s*\\n+/)\n  .map(p => p.trim())\n  .filter(Boolean)\n  .map(p => {\n    const m = p.match(/^\\[\\[IMAGE:(IMG\\d+)\\]\\]$/);\n    if (m) {\n      return { type: 'image', id: m[1] };\n    }\n    return { type: 'para', text: p };\n  });\n\nreturn { cleaned: { title, sections } };   // <- single object"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        144
+      ],
+      "id": "e17c6087-d79d-42cc-aaa1-a05d5413b1c6",
+      "name": "Clean Chapter → JSON"
+    },
+    {
+      "parameters": {
+        "sendTo": "=alec.ryan@protontechlab.com",
+        "subject": "Your Formatted File is Ready!",
+        "emailType": "text",
+        "message": "Please find attached your formatted file.",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        144
+      ],
+      "id": "be0a5f6e-2723-47e2-acab-c91303e4cd65",
+      "name": "Send a message",
+      "webhookId": "8c99fe56-21bf-475a-9cc0-85e10cd47b03",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eelWxGZ5zbkvl7S2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Book Formatting Tool",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Book File (File upload) – accept .docx or .pdf",
+              "fieldType": "file",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Subtitle"
+            },
+            {
+              "fieldLabel": "Author",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Imprint/Publisher"
+            },
+            {
+              "fieldLabel": "Copyright Year",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Dedication",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Acknowledgments",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "TOC included?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Trim Size",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "6\"x9\" (most common)"
+                  },
+                  {
+                    "option": "8.5\" x 11\""
+                  },
+                  {
+                    "option": "5.5\"x8.5\""
+                  },
+                  {
+                    "option": "5\"x8\""
+                  },
+                  {
+                    "option": "5\"x7\""
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Margins (inches)",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.75, Outside 0.25"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.375, Outside 0.25"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.5, Outside 0.25"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.625, Outside 0.25"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.875, Outside 0.25"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.75, Outside 0.375"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.375, Outside 0.375"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.5, Outside 0.375"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.625, Outside 0.375"
+                  },
+                  {
+                    "option": "Top 1.0, Bottom 1.0, Inside 0.875, Outside 0.375"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Title Font",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Times New Roman"
+                  },
+                  {
+                    "option": "Garamond"
+                  },
+                  {
+                    "option": "Merriweather"
+                  },
+                  {
+                    "option": "Roboto"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Font Family",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Times New Roman"
+                  },
+                  {
+                    "option": "Garamond"
+                  },
+                  {
+                    "option": "Merriweather"
+                  },
+                  {
+                    "option": "Roboto"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Body Size",
+              "fieldType": "number",
+              "placeholder": "default 12"
+            },
+            {
+              "fieldLabel": "Chapter Title Size",
+              "fieldType": "number",
+              "placeholder": "default 20"
+            },
+            {
+              "fieldLabel": "Paragraph First Line Indent (inches) ",
+              "fieldType": "number",
+              "placeholder": "(number, default 0.25)"
+            },
+            {
+              "fieldLabel": "Line Spacing",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "1.15"
+                  },
+                  {
+                    "option": "1.2"
+                  },
+                  {
+                    "option": "1.5"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Justify Body?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Provide you email address?",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        144
+      ],
+      "id": "221b6dc6-154f-44ce-85ab-ba8b31a1eef2",
+      "name": "On form submission",
+      "webhookId": "bd23df7e-31ea-4041-9d28-953b922e4922"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfbolt.com/v1/direct",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.toJsonString() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1872,
+        144
+      ],
+      "id": "7945d4b4-dc9e-4d92-84c7-770371c50014",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gm8MBxHbyG39O6t7",
+          "name": "PDFBolt"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "File Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File3": {
+      "main": [
+        []
+      ]
+    },
+    "Get TXT": {
+      "main": [
+        [
+          {
+            "node": "Extract from File3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract from File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File2": {
+      "main": [
+        []
+      ]
+    },
+    "Convert Word to Docs": {
+      "main": [
+        [
+          {
+            "node": "Get Doc as HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Type": {
+      "main": [
+        [
+          {
+            "node": "Convert Word to Docs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    "Preflight & Meta": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Doc as HTML": {
+      "main": [
+        [
+          {
+            "node": "HTML → Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML → Text": {
+      "main": [
+        [
+          {
+            "node": "Normalize Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Text": {
+      "main": [
+        [
+          {
+            "node": "Detect Chapters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Chapters": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Clean Chapter → JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Book AST": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Chapter → JSON": {
+      "main": [
+        [
+          {
+            "node": "Assemble Book AST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Preflight & Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "84175c34-2e5f-4729-b7c4-00c1148f6026",
+  "meta": {
+    "instanceId": "33c4cc2f32074657fba2f4d17cd9a3fabd85df1e140f212c96e941e00b9665e9"
+  },
+  "id": "TqEKKrL4fYsLhRzM",
+  "tags": []
+}
