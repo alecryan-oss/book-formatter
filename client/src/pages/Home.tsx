@@ -4,6 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useLocation } from "wouter";
+import { Briefcase } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ProgressSteps } from "@/components/ProgressSteps";
@@ -26,6 +28,7 @@ import { BookOpen, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 
 export default function Home() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
@@ -323,7 +326,18 @@ export default function Home() {
             </div>
             <h1 className="text-lg font-semibold hidden sm:block">Book Formatter</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLocation("/hr/login")}
+              className="gap-2"
+            >
+              <Briefcase className="w-4 h-4" />
+              <span className="hidden sm:inline">HR Portal</span>
+            </Button>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

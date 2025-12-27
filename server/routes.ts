@@ -19,6 +19,7 @@ import {
   trimSizeOptions,
   fontFamilyOptions,
 } from "@shared/schema";
+import { registerHRRoutes } from "./hr-routes";
 
 let pdfParse: any;
 async function loadPdfParse() {
@@ -1297,6 +1298,8 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Register HR routes
+  registerHRRoutes(app);
 
   app.get("/public-objects/:filePath(*)", async (req, res) => {
     const filePath = req.params.filePath;

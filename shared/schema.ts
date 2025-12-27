@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pgTable, text, serial, integer, timestamp, boolean, decimal, date, varchar, pgEnum } from "drizzle-orm/pg-core";
 
 export const trimSizeOptions = [
   { value: "5x8", label: '5" x 8"', width: 5, height: 8 },
@@ -422,7 +423,254 @@ export const bookTemplates: BookTemplate[] = [
   }
 ];
 
-export const users = {} as any;
-export const insertUserSchema = z.object({ username: z.string(), password: z.string() });
+// HR Management System Schema
+
+// Enums
+export const roleEnum = pgEnum('role', ['admin', 'employee', 'hr']);
+export const leaveStatusEnum = pgEnum('leave_status', ['pending', 'approved', 'rejected']);
+export const leaveTypeEnum = pgEnum('leave_type', ['sick', 'vacation', 'personal', 'maternity', 'paternity', 'unpaid']);
+export const attendanceStatusEnum = pgEnum('attendance_status', ['present', 'late', 'absent', 'half_day']);
+export const performanceRatingEnum = pgEnum('performance_rating', ['poor', 'below_average', 'average', 'good', 'excellent']);
+export const screeningStatusEnum = pgEnum('screening_status', ['scheduled', 'in_progress', 'completed', 'on_hold']);
+
+// Users table
+export const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  username: varchar('username', { length: 255 }).notNull().unique(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  password: text('password').notNull(),
+  role: roleEnum('role').default('employee').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const insertUserSchema = z.object({
+  username: z.string().min(3),
+  email: z.string().email(),
+  password: z.string().min(6),
+  role: z.enum(['admin', 'employee', 'hr']).default('employee'),
+});
 export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = { id: string; username: string; password: string };
+export type User = typeof users.$inferSelect;
+
+// Departments table
+export const departments = pgTable('departments', {
+  id: serial('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  description: text('description'),
+  managerId: integer('manager_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const insertDepartmentSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  managerId: z.number().optional(),
+});
+export type Department = typeof departments.$inferSelect;
+
+// Positions table
+export const positions = pgTable('positions', {
+  id: serial('id').primaryKey(),
+  title: varchar('title', { length: 255 }).notNull(),
+  description: text('description'),
+  departmentId: integer('department_id'),
+  salaryRange: varchar('salary_range', { length: 100 }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const insertPositionSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().optional(),
+  departmentId: z.number().optional(),
+  salaryRange: z.string().optional(),
+});
+export type Position = typeof positions.$inferSelect;
+
+// Employees table
+export const employees = pgTable('employees', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().unique(),
+  firstName: varchar('first_name', { length: 255 }).notNull(),
+  lastName: varchar('last_name', { length: 255 }).notNull(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  phone: varchar('phone', { length: 20 }),
+  dateOfBirth: date('date_of_birth'),
+  hireDate: date('hire_date').notNull(),
+  departmentId: integer('department_id'),
+  positionId: integer('position_id'),
+  salary: decimal('salary', { precision: 10, scale: 2 }),
+  address: text('address'),
+  emergencyContact: text('emergency_contact'),
+  status: varchar('status', { length: 50 }).default('active').notNull(),
+  profileImage: text('profile_image'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const insertEmployeeSchema = z.object({
+  userId: z.number(),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  phone: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  hireDate: z.string(),
+  departmentId: z.number().optional(),
+  positionId: z.number().optional(),
+  salary: z.string().optional(),
+  address: z.string().optional(),
+  emergencyContact: z.string().optional(),
+  status: z.string().default('active'),
+  profileImage: z.string().optional(),
+});
+export type Employee = typeof employees.$inferSelect;
+
+// Leaves table
+export const leaves = pgTable('leaves', {
+  id: serial('id').primaryKey(),
+  employeeId: integer('employee_id').notNull(),
+  leaveType: leaveTypeEnum('leave_type').notNull(),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  reason: text('reason').notNull(),
+  status: leaveStatusEnum('status').default('pending').notNull(),
+  approvedBy: integer('approved_by'),
+  approvedAt: timestamp('approved_at'),
+  rejectionReason: text('rejection_reason'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const insertLeaveSchema = z.object({
+  employeeId: z.number(),
+  leaveType: z.enum(['sick', 'vacation', 'personal', 'maternity', 'paternity', 'unpaid']),
+  startDate: z.string(),
+  endDate: z.string(),
+  reason: z.string().min(1),
+  status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
+});
+export type Leave = typeof leaves.$inferSelect;
+
+// Attendance table
+export const attendance = pgTable('attendance', {
+  id: serial('id').primaryKey(),
+  employeeId: integer('employee_id').notNull(),
+  date: date('date').notNull(),
+  checkIn: timestamp('check_in'),
+  checkOut: timestamp('check_out'),
+  status: attendanceStatusEnum('status').default('present').notNull(),
+  isLate: boolean('is_late').default(false),
+  lateMinutes: integer('late_minutes').default(0),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const insertAttendanceSchema = z.object({
+  employeeId: z.number(),
+  date: z.string(),
+  checkIn: z.string().optional(),
+  checkOut: z.string().optional(),
+  status: z.enum(['present', 'late', 'absent', 'half_day']).default('present'),
+  isLate: z.boolean().default(false),
+  lateMinutes: z.number().default(0),
+  notes: z.string().optional(),
+});
+export type Attendance = typeof attendance.$inferSelect;
+
+// Perks table
+export const perks = pgTable('perks', {
+  id: serial('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  description: text('description'),
+  type: varchar('type', { length: 100 }), // e.g., health, wellness, transport, bonus
+  value: decimal('value', { precision: 10, scale: 2 }),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const insertPerkSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  type: z.string().optional(),
+  value: z.string().optional(),
+  isActive: z.boolean().default(true),
+});
+export type Perk = typeof perks.$inferSelect;
+
+// Employee Perks (junction table)
+export const employeePerks = pgTable('employee_perks', {
+  id: serial('id').primaryKey(),
+  employeeId: integer('employee_id').notNull(),
+  perkId: integer('perk_id').notNull(),
+  assignedAt: timestamp('assigned_at').defaultNow().notNull(),
+});
+
+export const insertEmployeePerkSchema = z.object({
+  employeeId: z.number(),
+  perkId: z.number(),
+});
+export type EmployeePerk = typeof employeePerks.$inferSelect;
+
+// Performance Reviews table
+export const performanceReviews = pgTable('performance_reviews', {
+  id: serial('id').primaryKey(),
+  employeeId: integer('employee_id').notNull(),
+  reviewerId: integer('reviewer_id').notNull(),
+  reviewDate: date('review_date').notNull(),
+  period: varchar('period', { length: 100 }), // e.g., Q1 2024, 2024, etc.
+  rating: performanceRatingEnum('rating').notNull(),
+  strengths: text('strengths'),
+  weaknesses: text('weaknesses'),
+  goals: text('goals'),
+  comments: text('comments'),
+  overallScore: integer('overall_score'), // 1-100
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const insertPerformanceReviewSchema = z.object({
+  employeeId: z.number(),
+  reviewerId: z.number(),
+  reviewDate: z.string(),
+  period: z.string(),
+  rating: z.enum(['poor', 'below_average', 'average', 'good', 'excellent']),
+  strengths: z.string().optional(),
+  weaknesses: z.string().optional(),
+  goals: z.string().optional(),
+  comments: z.string().optional(),
+  overallScore: z.number().min(1).max(100).optional(),
+});
+export type PerformanceReview = typeof performanceReviews.$inferSelect;
+
+// HR Screenings table
+export const hrScreenings = pgTable('hr_screenings', {
+  id: serial('id').primaryKey(),
+  candidateName: varchar('candidate_name', { length: 255 }).notNull(),
+  candidateEmail: varchar('candidate_email', { length: 255 }).notNull(),
+  candidatePhone: varchar('candidate_phone', { length: 20 }),
+  positionApplied: varchar('position_applied', { length: 255 }).notNull(),
+  resumeUrl: text('resume_url'),
+  screeningDate: timestamp('screening_date'),
+  interviewerId: integer('interviewer_id'),
+  status: screeningStatusEnum('status').default('scheduled').notNull(),
+  notes: text('notes'),
+  rating: integer('rating'), // 1-10
+  hired: boolean('hired').default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const insertHrScreeningSchema = z.object({
+  candidateName: z.string().min(1),
+  candidateEmail: z.string().email(),
+  candidatePhone: z.string().optional(),
+  positionApplied: z.string().min(1),
+  resumeUrl: z.string().optional(),
+  screeningDate: z.string().optional(),
+  interviewerId: z.number().optional(),
+  status: z.enum(['scheduled', 'in_progress', 'completed', 'on_hold']).default('scheduled'),
+  notes: z.string().optional(),
+  rating: z.number().min(1).max(10).optional(),
+  hired: z.boolean().default(false),
+});
+export type HrScreening = typeof hrScreenings.$inferSelect;
